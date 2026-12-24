@@ -26,13 +26,6 @@ Synthetic or public data only; no PHI. No patient decisions, claim denials or fr
 MRF rates are not paid claims. Small peer groups, mixed service definitions and bad data cause false positives.
 GenAI disclosure: code and documentation were drafted with Claude (Anthropic); the running app calls no LLM.
 
-## Three-minute demo script
-- 0:00 Problem: hospital price files are hard to compare.
-- 0:30 Upload the file; show rejected rows.
-- 1:00 Open a top case: benchmark, signals, source row.
-- 1:40 Change the peer group and compare the result.
-- 2:10 Show connected patterns for Synthetic Hospital 03.
-- 2:40 Download the report; state the limits.
 
 ## Status against Problem Statement 2
 Built: top-4 DRG data (871, 470, 291, 064), case-rate, per-diem and percent-of-charge normalization with formulas kept per record, validation statuses (INVALID, QUARANTINED, INSUFFICIENT_DATA), placeholder and APR-DRG detection, percentile-order check, hospital aliases in all API output (set CS_INTERNAL=1 for names), Medicare ratio display.
