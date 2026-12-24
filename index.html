@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ClaimSleuth AI</title>
+<style>body{font:15px/1.5 system-ui;margin:auto;max-width:1100px;padding:20px;color:#14243a}h1{border-bottom:4px solid #0f766e}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccd;padding:6px;text-align:left}tr[data-id]{cursor:pointer}pre{background:#eef4f4;padding:12px;white-space:pre-wrap}div{overflow-x:auto}</style>
+<h1>ClaimSleuth AI</h1><p>Statistical findings for human review. They do not prove fraud or overpayment.</p>
+<input type="file" id="f" accept=".csv,.json"> <button id="u">Analyse file</button> <span id="m">Choose a file to begin.</span>
+<p>Peer group <select id="lv"><option value="">Automatic</option><option value="1">DRG, payer, state</option><option value="2">DRG, payer</option><option value="3">DRG, hospital type</option><option value="4">DRG only</option></select>
+ Search <input id="q"> Sort <select id="so"><option value="score">Risk score</option><option value="exposure_proxy">Exposure proxy</option></select>
+ <a href="/api/report.csv">Download CSV</a> <a href="/api/report.json" download>Download JSON</a></p>
+<pre id="x">Select a case to see its evidence.</pre><div><table id="t"></table></div><h2>Connected patterns</h2><div id="g"></div><h2>Rejected rows</h2><pre id="r"></pre>
+<script>
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),get=async u=>(await fetch(u)).json();let C=[];
+function draw(){const s=$('so').value,q=$('q').value.toLowerCase();$('t').innerHTML='<tr><th>Case<th>Hospital<th>Payer<th>DRG<th>Rate<th>vs median<th>Score<th>Peers<th>Exposure proxy</tr>'+C.filter(c=>c.flagged&&(c.id+c.alias+c.payer+c.drg).toLowerCase().includes(q)).sort((a,b)=>b[s]-a[s]).map(c=>`<tr data-id="${e(c.id)}"><td>${e(c.id)}<td>${e(c.alias)}<td>${e(c.payer)}<td>${e(c.drg)}<td>${c.rate}<td>${(c.deviation*100).toFixed(0)}%<td>${c.score}<td>${c.peers}<td>${c.exposure_proxy}</tr>`).join('')}
+async function load(){C=await get('/api/cases'+($('lv').value?'?level='+$('lv').value:''));draw();$('g').innerHTML=(await get('/api/graph')).hubs.slice(0,10).map(h=>`<details><summary>${e(h.node)}: ${h.records.length} flagged records</summary>${e(h.records.join(', '))}</details>`).join('');$('r').textContent=(await get('/api/quality')).map(b=>`Row ${b.row} ${b.status}: ${b.reasons}`).join('\n')||'None'}
+$('u').onclick=async()=>{if(!$('f').files[0])return $('m').textContent='Choose a file first.';const d=new FormData();d.append('file',$('f').files[0]);const r=await fetch('/api/upload',{method:'POST',body:d}),j=await r.json();$('m').textContent=r.ok?`${j.valid} valid, ${j.rejected} rejected, ${j.flagged} flagged`:j.detail;if(r.ok)load()};
+$('lv').onchange=load;$('q').oninput=$('so').onchange=draw;
+$('t').onclick=async ev=>{const t=ev.target.closest('tr[data-id]');if(!t)return;const c=C.find(c=>c.id===t.dataset.id);$('x').textContent=JSON.stringify($('lv').value?c:{explanation:await get('/api/explain?id='+encodeURIComponent(c.id)),evidence:c},null,2);scrollTo(0,0)};
+</script>
